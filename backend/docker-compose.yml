@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: abrigo
+      POSTGRES_PASSWORD: abrigo
+      POSTGRES_DB: abrigo
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - dados_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U abrigo -d abrigo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  animais:
+    build: ./animais
+    environment:
+      DATABASE_URL: postgresql://abrigo:abrigo@db:5432/abrigo
+      ATRASO_MS: 800
+    ports:
+      - "8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  autenticacao:
+    build: ./autenticacao
+    environment:
+      DATABASE_URL: postgresql://abrigo:abrigo@db:5432/abrigo
+      JWT_SEGREDO: segredo-apenas-para-o-trabalho-academico
+    ports:
+      - "8002:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  favoritos:
+    build: ./favoritos
+    environment:
+      DATABASE_URL: postgresql://abrigo:abrigo@db:5432/abrigo
+      JWT_SEGREDO: segredo-apenas-para-o-trabalho-academico
+    ports:
+      - "8003:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  arquivos:
+    image: nginx:alpine
+    volumes:
+      - ./arquivos/imagens:/usr/share/nginx/html/imagens:ro
+    ports:
+      - "8080:80"
+
+volumes:
+  dados_db:
